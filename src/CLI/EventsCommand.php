@@ -1,14 +1,14 @@
 <?php declare(strict_types=1);
 
-namespace Gratis\Events\CLI;
+namespace Juslintek\Events\CLI;
 
 defined('ABSPATH') || exit;
 
-use Gratis\Events\EventPostType;
-use Gratis\Events\ICal;
+use Juslintek\Events\EventPostType;
+use Juslintek\Events\ICal;
 
 /**
- * WP-CLI commands for Gratis Events.
+ * WP-CLI commands for Juslintek Events.
  */
 final class EventsCommand {
 
@@ -24,11 +24,15 @@ final class EventsCommand {
             'post_type'      => EventPostType::POST_TYPE,
             'posts_per_page' => 20,
             // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- ordering events by date.
-            'meta_key'       => '_start_date',
+            'meta_key'       => EventPostType::META_START_DATE,
             'orderby'        => 'meta_value',
             'order'          => 'ASC',
             // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- upcoming-event date filter.
-            'meta_query'     => [['key' => '_start_date', 'value' => gmdate('Y-m-d'), 'compare' => '>=']],
+            'meta_query'     => [[
+                'key'     => EventPostType::META_START_DATE,
+                'value'   => gmdate('Y-m-d'),
+                'compare' => '>=',
+            ],],
         ]);
         if (empty($events)) {
             \WP_CLI::log('No upcoming events.');
@@ -37,9 +41,9 @@ final class EventsCommand {
         $rows = array_map(static fn($e) => [
             'ID'    => $e->ID,
             'Title' => $e->post_title,
-            'Date'  => get_post_meta($e->ID, '_start_date', true),
-            'Venue' => get_post_meta($e->ID, '_venue', true) ?: '-',
-            'RSVP'  => get_post_meta($e->ID, '_rsvp_count', true) ?: 0,
+            'Date'  => get_post_meta($e->ID, EventPostType::META_START_DATE, true),
+            'Venue' => get_post_meta($e->ID, EventPostType::META_VENUE, true) ?: '-',
+            'RSVP'  => get_post_meta($e->ID, EventPostType::META_RSVP_COUNT, true) ?: 0,
         ], $events);
         \WP_CLI\Utils\format_items('table', $rows, ['ID', 'Title', 'Date', 'Venue', 'RSVP']);
     }
@@ -48,7 +52,7 @@ final class EventsCommand {
      * Export events as an iCal file.
      *
      * [--output=<file>]
-     * : Output file path. Defaults to /tmp/gratis-events.ics.
+     * : Output file path. Defaults to /tmp/juslintek-events.ics.
      *
      * @subcommand ical
      * @when after_wp_load
@@ -59,9 +63,9 @@ final class EventsCommand {
         // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- bounded export.
         $events = get_posts(['post_type' => EventPostType::POST_TYPE, 'posts_per_page' => 500]);
 
-        $body = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Gratis//Events//EN\r\n";
+        $body = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Juslintek//Events//EN\r\n";
         foreach ($events as $e) {
-            $start = (string) get_post_meta($e->ID, '_start_date', true);
+            $start = (string) get_post_meta($e->ID, EventPostType::META_START_DATE, true);
             if ('' === $start) {
                 continue;
             }
@@ -71,7 +75,7 @@ final class EventsCommand {
         }
         $body .= "END:VCALENDAR\r\n";
 
-        $file = isset($assoc_args['output']) ? (string) $assoc_args['output'] : '/tmp/gratis-events.ics';
+        $file = isset($assoc_args['output']) ? (string) $assoc_args['output'] : '/tmp/juslintek-events.ics';
 
         global $wp_filesystem;
         if (!$wp_filesystem) {

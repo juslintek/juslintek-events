@@ -1,31 +1,31 @@
 <?php declare(strict_types=1);
 
-namespace Gratis\Events;
+namespace Juslintek\Events;
 
 defined('ABSPATH') || exit;
 
 /**
- * Single-event iCal (.ics) export, triggered by a `?gratis_ical=<id>` query.
+ * Single-event iCal (.ics) export, triggered by a `?juslintek_ical=<id>` query.
  */
 final class ICal {
 
     /** Stream an .ics file when the export query var is present. */
     public static function maybeExport(): void {
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public read-only export, no state change.
-        if (!isset($_GET['gratis_ical'])) {
+        if (!isset($_GET['juslintek_ical'])) {
             return;
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public read-only export, no state change.
-        $event_id = absint(wp_unslash($_GET['gratis_ical']));
+        $event_id = absint(wp_unslash($_GET['juslintek_ical']));
 
         $event = get_post($event_id);
         if (!$event || EventPostType::POST_TYPE !== $event->post_type) {
             return;
         }
 
-        $start = (string) get_post_meta($event_id, '_start_date', true);
-        $end   = (string) get_post_meta($event_id, '_end_date', true) ?: $start;
-        $venue = (string) get_post_meta($event_id, '_venue', true);
+        $start = (string) get_post_meta($event_id, EventPostType::META_START_DATE, true);
+        $end   = (string) get_post_meta($event_id, EventPostType::META_END_DATE, true) ?: $start;
+        $venue = (string) get_post_meta($event_id, EventPostType::META_VENUE, true);
 
         nocache_headers();
         header('Content-Type: text/calendar; charset=utf-8');
@@ -43,9 +43,9 @@ final class ICal {
         $lines = [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
-            'PRODID:-//Gratis//Events//EN',
+            'PRODID:-//Juslintek//Events//EN',
             'BEGIN:VEVENT',
-            'UID:gratis-event-' . $uid . '@' . wp_parse_url(home_url(), PHP_URL_HOST),
+            'UID:juslintek-event-' . $uid . '@' . wp_parse_url(home_url(), PHP_URL_HOST),
             'DTSTAMP:' . gmdate('Ymd\THis\Z'),
             'DTSTART:' . gmdate('Ymd\THis\Z', $startTs),
             'DTEND:' . gmdate('Ymd\THis\Z', $endTs),
